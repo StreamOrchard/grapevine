@@ -1,6 +1,10 @@
 # What's new in Grapevine
 
-## 0.11.2 (current)
+## 0.12.0 (current)
+- Opening another app before the two are linked, for a guide's "Open Stream Multiview" button: `createLauncher()` finds it only from what the system shows (its bundle id on macOS, its shortcut on Windows, its link on Linux). When it handles its link (`streammultiview://connected-apps/pear-drops`), it opens on its Connected apps page; otherwise it's brought to the front. `readAppLink()` and `appLinkIn()` read a link an app was opened with. A link only ever opens that page.
+- Known apps say how the system knows them: `scheme`, `bundleIds` and `appNames`.
+
+## 0.11.2
 - The short folder in `/tmp` that holds the sockets when the shared folder's paths would be too long is removed when the last app in it stops (it was left behind every time, e.g. by every test run), and an app starting as it goes makes it again.
 
 ## 0.11.1
