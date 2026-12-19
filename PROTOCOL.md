@@ -296,22 +296,24 @@ Claiming a former id only says where to look for a key. The app still has to pro
 
 ## Opening an app
 
-This isn't on the wire: it's how one app opens another on a page, before the two are linked. Each known app has a link scheme (its `scheme`):
+This isn't on the wire: it's how one app opens another at one of its pages, before the two are linked. Each app declares a link scheme (`scheme`) and its links (`links`), each a key and a path, and the known-apps list carries them:
 
 ```
-<scheme>://<page>/<slug>
-streammultiview://connected-apps/pear-drops
+"scheme": "streammultiview",
+"links": { "connected-apps": "settings/connected-apps/{from}" }
+
+streammultiview://settings/connected-apps/pear-drops
 ```
 
-- **`page`** is `connected-apps`, the only one: the app's Connected apps page.
-- **`slug`** is the app it's about, the one that opened it. Show its card. It can be left out.
+- **A path** is plain segments (`a-z`, `0-9`, `-`). `{from}` can come last, for a link about another app: the slug of the app that opened it (show its card). It can be left out.
+- **Other apps ask for a link by its key**, and build its address from the app's own path. An app can move a page by changing its path, keeping the key.
 
 An app that receives a link:
 
-- **reads only these.** Anything else, another page or over 200 characters, is ignored.
+- **reads only the links it declares.** Anything else is ignored: another path, more after `{from}`, a query or fragment, or over 200 characters.
 - **only opens that page.** A link never switches anything on, pairs or allows a pairing, because any web page or program can open one.
 
-The opening app finds the other one only from what the system shows about it: its macOS bundle id (`bundleIds`), its Windows shortcut (`appNames`), or an app the system has for its link. It opens the link only when that app handles it (its Info.plist lists the scheme, or the system has an app for it). Otherwise it starts the app again, which brings the copy that's open to the front.
+The opening app finds the other one only from what the system shows about it: its macOS bundle id (`bundleIds`), its Windows shortcut (`appNames`), or an app the system has for its scheme. It opens the link only when that app handles its scheme (its Info.plist lists it, or the system has an app for it) and declares that key. Otherwise it starts the app again, which brings the copy that's open to the front. So does a link a copy is too old to know.
 
 ## Security
 

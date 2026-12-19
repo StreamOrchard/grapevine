@@ -14,7 +14,7 @@ const { CODES, GrapevineError } = require('./errors');
 const { KNOWN_APPS, isInstalled, iconDataUrl } = require('./known-apps');
 const { compatibility, incompatible } = require('./report');
 const { fileKeyStore, memoryKeyStore } = require('./keys');
-const { createLauncher, appLink, readAppLink, appLinkIn } = require('./opening');
+const { createLauncher, appLink, readAppLink, appLinkIn, linkPath } = require('./opening');
 
 const BACKOFF_MS = [1000, 2000, 5000, 10_000, 30_000];
 const POLL_MS = 5000;
@@ -635,6 +635,7 @@ module.exports = {
   appLink,
   readAppLink,
   appLinkIn,
+  linkPath,
   PROTOCOL: hs.PROTOCOL,
   paths,
 };
