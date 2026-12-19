@@ -1,6 +1,10 @@
 # What's new in Grapevine
 
-## 0.12.0 (current)
+## 0.13.0 (current)
+- Apps declare their links by key: `scheme` and `links` in their `package.json`'s `grapevine` field, and in the known-apps list (`{ 'connected-apps': 'settings/connected-apps/{from}' }`). Other apps open one by its key, `launcher.open(app, { link: 'connected-apps', from })`, which builds `streammultiview://settings/connected-apps/pear-drops` from the app's own path. `readAppLink()` and `appLinkIn()` read a link against the app's own links, giving `{ link, from }`. `appLink(app, key, { from })` gives an address; `linkPath()` checks a path.
+- A break from 0.12.0, which no app shipped: `page` is now `link` (in `open()`'s options and answer, and what a link reads as), `find()` gives `{ path, links }`, and the address is under `settings/`.
+
+## 0.12.0
 - Opening another app before the two are linked, for a guide's "Open Stream Multiview" button: `createLauncher()` finds it only from what the system shows (its bundle id on macOS, its shortcut on Windows, its link on Linux). When it handles its link (`streammultiview://connected-apps/pear-drops`), it opens on its Connected apps page; otherwise it's brought to the front. `readAppLink()` and `appLinkIn()` read a link an app was opened with. A link only ever opens that page.
 - Known apps say how the system knows them: `scheme`, `bundleIds` and `appNames`.
 
