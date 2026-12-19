@@ -66,6 +66,12 @@ export interface KnownApp {
   download: string;
   /** Its folder in the OS's app data folder */
   dataFolder: string;
+  /** Its link scheme: `<scheme>://connected-apps/<slug>` opens its Connected apps page */
+  scheme: string;
+  /** Its macOS bundle ids, the current one first, and any it had before a move */
+  bundleIds: string[];
+  /** What the system shows it as: its macOS .app's and Windows shortcut's name */
+  appNames: string[];
   /** The capabilities it provides and uses (names), so a card can say what linking would do */
   provides: string[];
   uses: string[];
@@ -257,6 +263,56 @@ export declare function fileKeyStore(
 export declare function memoryKeyStore(): KeyStore;
 export declare function isInstalled(app: KnownApp, appDataDir: string): boolean;
 export declare function iconDataUrl(file: string): string;
+
+/** A page another app can be opened on */
+export type AppPage = 'connected-apps';
+
+/** What a link an app was opened with asks for: the page, and the known app it's about (null if none) */
+export interface AppLink {
+  page: AppPage;
+  from: KnownApp | null;
+}
+
+/** An app that can be opened from here: from `path` (an .app or a shortcut; null on Linux), and on a page if `page` */
+export interface Found {
+  path: string | null;
+  page: boolean;
+}
+
+export interface Launcher {
+  /** Whether an app can be opened from here, and how; null when it can't (looked up at most once a minute) */
+  find(app: Pick<KnownApp, 'id' | 'name'> & Partial<KnownApp>): Promise<Found | null>;
+  /** Opens it, or brings the copy that's open to the front: on `page` when it handles its link */
+  open(
+    app: Pick<KnownApp, 'id' | 'name'> & Partial<KnownApp>,
+    opts?: { page?: AppPage | null; from?: { slug: string } | string },
+  ): Promise<{ ok: boolean; page: boolean; text: string }>;
+}
+
+/** Finding and opening other apps from what the system shows (Electron's parts given to it) */
+export declare function createLauncher(opts?: {
+  platform?: string;
+  env?: Record<string, string | undefined>;
+  home?: string;
+  exists?: (file: string) => boolean;
+  read?: (file: string) => string;
+  run?: (cmd: string, args: string[]) => Promise<string>;
+  /** Electron's shell.readShortcutLink (Windows) */
+  readShortcut?: (lnk: string) => { target?: string };
+  /** Electron's shell.openPath: '' when it opened */
+  openPath?: (file: string) => Promise<string>;
+  /** Electron's shell.openExternal */
+  openExternal?: (url: string) => Promise<void>;
+  /** Electron's app.getApplicationNameForProtocol: '' when nothing handles it */
+  handlerFor?: (url: string) => string;
+  now?: () => number;
+}): Launcher;
+/** The link that opens an app on a page, about another app: `<scheme>://<page>/<slug>` */
+export declare function appLink(app: { scheme?: string }, opts?: { page?: AppPage; from?: { slug: string } | string }): string;
+/** What a link this app was opened with asks for, or null (another scheme or page, too long) */
+export declare function readAppLink(url: unknown, self: { scheme?: string; id?: string }, knownApps?: KnownApp[]): AppLink | null;
+/** The link among an app's start-up arguments (Windows and Linux), read; or null */
+export declare function appLinkIn(argv: unknown[], self: { scheme?: string; id?: string }, knownApps?: KnownApp[]): AppLink | null;
 
 export declare const paths: {
   linkDir(place?: Place): string;

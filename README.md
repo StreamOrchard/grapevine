@@ -154,6 +154,55 @@ Three calls go with buttons on the card:
 - **Pair again:** `link.pairAgain(appId)`.
 - **Allow**, with `confirmPairing`: `link.allowPairing(appId)`. A first pairing (or one after Pair again) only happens once the user allows it: until then the card's `status` is `confirm`, with `asking` saying who asks, and the other app's card says `confirm-there`. Allow lasts two minutes; Pair again counts as one. The connecting app tries again within 30 seconds. Without `confirmPairing`, the first app to answer to that id pairs, while your switch is on (see "Security" in `PROTOCOL.md`).
 
+### Opening another app
+
+A guide on your Connected apps page can say "Open Stream Multiview", before the two are linked, when neither can ask the other anything yet. `createLauncher()` finds the other app from what the system already shows about it, never from anything the apps write for each other:
+
+- **macOS:** the app with one of its `bundleIds`, in an Applications folder or found by Spotlight
+- **Windows:** its shortcut in the Start Menu or on the Desktop, when what it points to is there
+- **Linux:** only its link, when the system has an app for it
+
+An app that handles its link opens on its Connected apps page, at your app's card: `streammultiview://connected-apps/pear-drops`. Otherwise it's started again, which brings the copy that's open to the front.
+
+```js
+const { createLauncher, KNOWN_APPS } = require('@streamorchard/grapevine');
+const { app, shell } = require('electron');
+
+const launcher = createLauncher({
+  readShortcut: (lnk) => shell.readShortcutLink(lnk),
+  openPath: (file) => shell.openPath(file),
+  openExternal: (url) => shell.openExternal(url),
+  handlerFor: (url) => app.getApplicationNameForProtocol(url),
+});
+const multiview = KNOWN_APPS.find((a) => a.id === 'com.glowingpear.streammultiview');
+
+// Show the button only when it's found: { path, page }, or null.
+const found = await launcher.find(multiview);
+// { ok, page, text }: page says whether it opened on its Connected apps page.
+await launcher.open(multiview, { page: 'connected-apps', from: 'pear-drops' });
+```
+
+To be opened on yours, register your app's `scheme` (electron-builder's `protocols`, and `app.setAsDefaultProtocolClient(scheme)` in an installed copy on Windows and Linux) and read the links it's opened with. On macOS they come in Electron's `open-url` event; on Windows and Linux, in the arguments (`process.argv` on a first start, `second-instance` after):
+
+```js
+const self = KNOWN_APPS.find((a) => a.id === 'com.glowingpear.streammultiview');
+const { readAppLink, appLinkIn } = require('@streamorchard/grapevine');
+
+app.on('open-url', (e, url) => {
+  e.preventDefault();
+  show(readAppLink(url, self));
+});
+app.on('second-instance', (e, argv) => show(appLinkIn(argv, self)));
+show(appLinkIn(process.argv, self));
+
+// link: { page: 'connected-apps', from } (from: the known app it's about, or null), or null for anything else.
+function show(link) {
+  if (link) openConnectedApps(link.from?.id);
+}
+```
+
+A link only ever opens a page. It never switches anything on, pairs or allows: any web page can open one.
+
 ### An activity log
 
 `link.on('message', …)` hears every message your app sends to or receives from another app, the hello included, so a page can show what goes between them. Nothing is worked out for it until something listens.
@@ -240,6 +289,7 @@ Add it to `src/known-apps.js` with:
 - a 256×256 logo in `assets/apps/`
 - its download page and its data folder's name
 - the capabilities it `provides` and `uses`
+- how the system knows it, to open it: its link `scheme`, its macOS `bundleIds` (electron-builder's `appId`, the current one first) and its `appNames` (its `productName`: the .app's and the Windows shortcut's name)
 
 Every app that updates Grapevine then shows it on its Connected apps page, with what the two would share. `link.peers()` gives that as `shares`, from this list until they meet and from the hello after.
 
@@ -270,7 +320,7 @@ Use the script, not `npx grapevine-check`: in a checkout where Grapevine isn't i
 
 ## Renaming an app
 
-If your app's id changes, list the old one: `createLink({ app: { id: 'com.new.id', formerIds: ['com.old.id'], … } })`. Apps paired with it carry on without pairing again. Then add the new id to `src/known-apps.js`, with the old one in its `formerIds`.
+If your app's id changes, list the old one: `createLink({ app: { id: 'com.new.id', formerIds: ['com.old.id'], … } })`. Apps paired with it carry on without pairing again. Then add the new id to `src/known-apps.js`, with the old one in its `formerIds`. If its bundle id changes too, add the new one at the front of its `bundleIds` and keep the old one, so copies from before the move are still found.
 
 When another app was renamed, `link.currentId(oldId)` gives its new id, so you can move your own settings across (its Connect switch, say). [`PROTOCOL.md`](PROTOCOL.md#renaming-an-app) has the details.
 

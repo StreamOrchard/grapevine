@@ -1,6 +1,7 @@
 // The apps that speak Grapevine, so each one can show the others on its Connected apps page,
 // even when they aren't installed: name, summary, logo, where to get it, and which release first
-// supported each capability version (to say "Update Pear Drops to 0.1.7"). Add a new app here.
+// supported each capability version (to say "Update Pear Drops to 0.1.7"), and how the system knows it, to
+// open it (opening.js). Add a new app here.
 'use strict';
 
 const fs = require('fs');
@@ -21,6 +22,9 @@ const RELEASED = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'schemas'
  * @property {string} homepage
  * @property {string} download its latest release
  * @property {string} dataFolder its folder in the OS's app data folder: no folder means not installed
+ * @property {string} scheme its link scheme (scheme://connected-apps/<slug> opens its Connected apps page): see createLauncher
+ * @property {string[]} bundleIds its macOS bundle ids, the current one first (electron-builder's appId), and any it had before a move
+ * @property {string[]} appNames what the system shows it as: its macOS .app's and Windows shortcut's name (electron-builder's productName)
  * @property {string[]} provides the capabilities it provides (their names), so another app can say what the two share before they've met
  * @property {string[]} uses the capabilities it uses
  * @property {Record<string, string>} firstRelease "capability@major.minor" (or "protocol@N") -> the app version that first had it
@@ -38,6 +42,9 @@ const KNOWN_APPS = [
     homepage: 'https://github.com/StreamOrchard/pear-drops',
     download: 'https://github.com/StreamOrchard/pear-drops/releases/latest',
     dataFolder: 'Pear Drops',
+    scheme: 'peardrops',
+    bundleIds: ['com.streamorchard.peardrops'],
+    appNames: ['Pear Drops'],
     provides: ['drops.farming', 'rewards.daily'],
     uses: ['players'],
     firstRelease: { ...RELEASED['com.streamorchard.peardrops'] },
@@ -52,6 +59,9 @@ const KNOWN_APPS = [
     homepage: 'https://github.com/GlowingPear/stream-window-multiview',
     download: 'https://github.com/GlowingPear/stream-window-multiview/releases/latest',
     dataFolder: 'Stream Multiview',
+    scheme: 'streammultiview',
+    bundleIds: ['com.glowingpear.streammultiview'],
+    appNames: ['Stream Multiview'],
     provides: ['players'],
     uses: ['drops.farming', 'rewards.daily'],
     firstRelease: { ...RELEASED['com.glowingpear.streammultiview'] },
