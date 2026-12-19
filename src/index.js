@@ -14,6 +14,7 @@ const { CODES, GrapevineError } = require('./errors');
 const { KNOWN_APPS, isInstalled, iconDataUrl } = require('./known-apps');
 const { compatibility, incompatible } = require('./report');
 const { fileKeyStore, memoryKeyStore } = require('./keys');
+const { createLauncher, appLink, readAppLink, appLinkIn } = require('./opening');
 
 const BACKOFF_MS = [1000, 2000, 5000, 10_000, 30_000];
 const POLL_MS = 5000;
@@ -620,4 +621,20 @@ class Link extends EventEmitter {
 /** @param {LinkOptions} opts */
 const createLink = (opts) => new Link(opts);
 
-module.exports = { createLink, Link, CODES, GrapevineError, KNOWN_APPS, fileKeyStore, memoryKeyStore, isInstalled, iconDataUrl, PROTOCOL: hs.PROTOCOL, paths };
+module.exports = {
+  createLink,
+  Link,
+  CODES,
+  GrapevineError,
+  KNOWN_APPS,
+  fileKeyStore,
+  memoryKeyStore,
+  isInstalled,
+  iconDataUrl,
+  createLauncher,
+  appLink,
+  readAppLink,
+  appLinkIn,
+  PROTOCOL: hs.PROTOCOL,
+  paths,
+};

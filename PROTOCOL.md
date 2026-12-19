@@ -294,6 +294,25 @@ An app's id can change, say from `com.glowingpear.streammultiview` to `com.strea
 
 Claiming a former id only says where to look for a key. The app still has to prove it holds that key, so it can't take over another app's pairing.
 
+## Opening an app
+
+This isn't on the wire: it's how one app opens another on a page, before the two are linked. Each known app has a link scheme (its `scheme`):
+
+```
+<scheme>://<page>/<slug>
+streammultiview://connected-apps/pear-drops
+```
+
+- **`page`** is `connected-apps`, the only one: the app's Connected apps page.
+- **`slug`** is the app it's about, the one that opened it. Show its card. It can be left out.
+
+An app that receives a link:
+
+- **reads only these.** Anything else, another page or over 200 characters, is ignored.
+- **only opens that page.** A link never switches anything on, pairs or allows a pairing, because any web page or program can open one.
+
+The opening app finds the other one only from what the system shows about it: its macOS bundle id (`bundleIds`), its Windows shortcut (`appNames`), or an app the system has for its link. It opens the link only when that app handles it (its Info.plist lists the scheme, or the system has an app for it). Otherwise it starts the app again, which brings the copy that's open to the front.
+
 ## Security
 
 **Who can connect:**
