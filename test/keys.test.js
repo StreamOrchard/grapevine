@@ -129,6 +129,10 @@ test('known apps: each has what its card needs, and whether it is installed come
     assert.match(app.scheme, /^[a-z][a-z0-9+.-]*$/, `${app.name}: scheme`);
     assert.ok(app.bundleIds.length && app.appNames.length, `${app.name}: bundleIds and appNames`);
     assert.ok(app.appNames.includes(app.name), `${app.name}: shown by its name`);
+    // Its links, by key: each one a path another app can open it at.
+    const { linkPath } = require('../src/opening');
+    assert.ok(Object.keys(app.links).length, `${app.name}: links`);
+    for (const [key, p] of Object.entries(app.links)) assert.ok(/^[a-z][a-z0-9-]*$/.test(key) && linkPath(p), `${app.name}: its "${key}" link`);
     for (const cap of [...app.provides, ...app.uses])
       assert.ok(require('../src/schema').Schemas.load().capabilityOf(`${cap}.x`) === cap, `${app.name}: ${cap} has a schema`);
     assert.ok(fs.existsSync(app.icon), `${app.name}: its logo is bundled`);

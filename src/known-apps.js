@@ -22,7 +22,8 @@ const RELEASED = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'schemas'
  * @property {string} homepage
  * @property {string} download its latest release
  * @property {string} dataFolder its folder in the OS's app data folder: no folder means not installed
- * @property {string} scheme its link scheme (scheme://connected-apps/<slug> opens its Connected apps page): see createLauncher
+ * @property {string} scheme its link scheme (opening.js): its package.json's `grapevine.scheme`
+ * @property {Record<string, string>} links the links it handles, by key: a path, with `{from}` for the app it's about (its package.json's `grapevine.links`)
  * @property {string[]} bundleIds its macOS bundle ids, the current one first (electron-builder's appId), and any it had before a move
  * @property {string[]} appNames what the system shows it as: its macOS .app's and Windows shortcut's name (electron-builder's productName)
  * @property {string[]} provides the capabilities it provides (their names), so another app can say what the two share before they've met
@@ -43,6 +44,7 @@ const KNOWN_APPS = [
     download: 'https://github.com/StreamOrchard/pear-drops/releases/latest',
     dataFolder: 'Pear Drops',
     scheme: 'peardrops',
+    links: { 'connected-apps': 'settings/connected-apps/{from}' },
     bundleIds: ['com.streamorchard.peardrops'],
     appNames: ['Pear Drops'],
     provides: ['drops.farming', 'rewards.daily'],
@@ -60,6 +62,7 @@ const KNOWN_APPS = [
     download: 'https://github.com/GlowingPear/stream-window-multiview/releases/latest',
     dataFolder: 'Stream Multiview',
     scheme: 'streammultiview',
+    links: { 'connected-apps': 'settings/connected-apps/{from}' },
     bundleIds: ['com.glowingpear.streammultiview'],
     appNames: ['Stream Multiview'],
     provides: ['players'],

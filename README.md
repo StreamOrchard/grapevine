@@ -162,7 +162,18 @@ A guide on your Connected apps page can say "Open Stream Multiview", before the 
 - **Windows:** its shortcut in the Start Menu or on the Desktop, when what it points to is there
 - **Linux:** only its link, when the system has an app for it
 
-An app that handles its link opens on its Connected apps page, at your app's card: `streammultiview://connected-apps/pear-drops`. Otherwise it's started again, which brings the copy that's open to the front.
+**Each app declares its links**, by key, in its `package.json`'s `grapevine` field, and Grapevine's known-apps list carries the same, so other apps know them before they've met:
+
+```json
+"grapevine": {
+  "app": "com.glowingpear.streammultiview",
+  "scheme": "streammultiview",
+  "links": { "connected-apps": "settings/connected-apps/{from}" },
+  "provides": { "players": "1.0" }
+}
+```
+
+A path is plain segments (`a-z`, `0-9`, `-`), and `{from}` last if the link is about another app: the slug of the app that opened it. Another app asks for a link by its key, never by its address. When the app handles its scheme, `open()` opens that link (`streammultiview://settings/connected-apps/pear-drops`). Otherwise, or for a key it doesn't declare, the app is started again, which brings the copy that's open to the front. A copy too old to know a key still comes to the front, as it's the app that opens.
 
 ```js
 const { createLauncher, KNOWN_APPS } = require('@streamorchard/grapevine');
@@ -176,17 +187,17 @@ const launcher = createLauncher({
 });
 const multiview = KNOWN_APPS.find((a) => a.id === 'com.glowingpear.streammultiview');
 
-// Show the button only when it's found: { path, page }, or null.
+// Show the button only when it's found: { path, links }, or null.
 const found = await launcher.find(multiview);
-// { ok, page, text }: page says whether it opened on its Connected apps page.
-await launcher.open(multiview, { page: 'connected-apps', from: 'pear-drops' });
+// { ok, link, text }: link says whether it opened at its link (its Connected apps page).
+await launcher.open(multiview, { link: 'connected-apps', from: 'pear-drops' });
 ```
 
-To be opened on yours, register your app's `scheme` (electron-builder's `protocols`, and `app.setAsDefaultProtocolClient(scheme)` in an installed copy on Windows and Linux) and read the links it's opened with. On macOS they come in Electron's `open-url` event; on Windows and Linux, in the arguments (`process.argv` on a first start, `second-instance` after):
+To be opened at yours, register your app's `scheme` (electron-builder's `protocols`, and `app.setAsDefaultProtocolClient(scheme)` in an installed copy on Windows and Linux) and read the links it's opened with, against the ones your `package.json` declares. On macOS they come in Electron's `open-url` event; on Windows and Linux, in the arguments (`process.argv` on a first start, `second-instance` after):
 
 ```js
-const self = KNOWN_APPS.find((a) => a.id === 'com.glowingpear.streammultiview');
 const { readAppLink, appLinkIn } = require('@streamorchard/grapevine');
+const self = require('./package.json').grapevine;
 
 app.on('open-url', (e, url) => {
   e.preventDefault();
@@ -195,13 +206,13 @@ app.on('open-url', (e, url) => {
 app.on('second-instance', (e, argv) => show(appLinkIn(argv, self)));
 show(appLinkIn(process.argv, self));
 
-// link: { page: 'connected-apps', from } (from: the known app it's about, or null), or null for anything else.
+// link: { link: 'connected-apps', from } (from: the known app it's about, or null), or null for anything else.
 function show(link) {
-  if (link) openConnectedApps(link.from?.id);
+  if (link?.link === 'connected-apps') openConnectedApps(link.from?.id);
 }
 ```
 
-A link only ever opens a page. It never switches anything on, pairs or allows: any web page can open one.
+`appLink(app, key, { from })` gives a link's address. A link only ever opens a page. It never switches anything on, pairs or allows: any web page can open one.
 
 ### An activity log
 
@@ -289,7 +300,8 @@ Add it to `src/known-apps.js` with:
 - a 256×256 logo in `assets/apps/`
 - its download page and its data folder's name
 - the capabilities it `provides` and `uses`
-- how the system knows it, to open it: its link `scheme`, its macOS `bundleIds` (electron-builder's `appId`, the current one first) and its `appNames` (its `productName`: the .app's and the Windows shortcut's name)
+- how the system knows it, to open it: its macOS `bundleIds` (electron-builder's `appId`, the current one first) and its `appNames` (its `productName`: the .app's and the Windows shortcut's name)
+- its link `scheme` and `links`, as its `package.json`'s `grapevine` field declares them (see Opening another app)
 
 Every app that updates Grapevine then shows it on its Connected apps page, with what the two would share. `link.peers()` gives that as `shares`, from this list until they meet and from the hello after.
 

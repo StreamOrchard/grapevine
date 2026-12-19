@@ -66,8 +66,10 @@ export interface KnownApp {
   download: string;
   /** Its folder in the OS's app data folder */
   dataFolder: string;
-  /** Its link scheme: `<scheme>://connected-apps/<slug>` opens its Connected apps page */
+  /** Its link scheme (its package.json's `grapevine.scheme`) */
   scheme: string;
+  /** The links it handles, by key: a path, with `{from}` for the app it's about, e.g. `{ 'connected-apps': 'settings/connected-apps/{from}' }` */
+  links: Record<string, string>;
   /** Its macOS bundle ids, the current one first, and any it had before a move */
   bundleIds: string[];
   /** What the system shows it as: its macOS .app's and Windows shortcut's name */
@@ -264,29 +266,33 @@ export declare function memoryKeyStore(): KeyStore;
 export declare function isInstalled(app: KnownApp, appDataDir: string): boolean;
 export declare function iconDataUrl(file: string): string;
 
-/** A page another app can be opened on */
-export type AppPage = 'connected-apps';
-
-/** What a link an app was opened with asks for: the page, and the known app it's about (null if none) */
+/** What a link an app was opened with asks for: the key of one of its links, and the known app it's about (null if none) */
 export interface AppLink {
-  page: AppPage;
+  link: string;
   from: KnownApp | null;
 }
 
-/** An app that can be opened from here: from `path` (an .app or a shortcut; null on Linux), and on a page if `page` */
+/** An app that can be opened from here: from `path` (an .app or a shortcut; null on Linux), and at its links if `links` */
 export interface Found {
   path: string | null;
-  page: boolean;
+  links: boolean;
+}
+
+/** An app as it declares its links: its package.json's `grapevine` field, or its known-apps entry */
+export interface LinkedApp {
+  id?: string;
+  scheme?: string;
+  links?: Record<string, string>;
 }
 
 export interface Launcher {
   /** Whether an app can be opened from here, and how; null when it can't (looked up at most once a minute) */
   find(app: Pick<KnownApp, 'id' | 'name'> & Partial<KnownApp>): Promise<Found | null>;
-  /** Opens it, or brings the copy that's open to the front: on `page` when it handles its link */
+  /** Opens it, or brings the copy that's open to the front: at its link `link` (a key it declares) when it handles its scheme; `link` in the answer: opened by its link */
   open(
     app: Pick<KnownApp, 'id' | 'name'> & Partial<KnownApp>,
-    opts?: { page?: AppPage | null; from?: { slug: string } | string },
-  ): Promise<{ ok: boolean; page: boolean; text: string }>;
+    opts?: { link?: string | null; from?: { slug: string } | string },
+  ): Promise<{ ok: boolean; link: boolean; text: string }>;
 }
 
 /** Finding and opening other apps from what the system shows (Electron's parts given to it) */
@@ -307,12 +313,14 @@ export declare function createLauncher(opts?: {
   handlerFor?: (url: string) => string;
   now?: () => number;
 }): Launcher;
-/** The link that opens an app on a page, about another app: `<scheme>://<page>/<slug>` */
-export declare function appLink(app: { scheme?: string }, opts?: { page?: AppPage; from?: { slug: string } | string }): string;
-/** What a link this app was opened with asks for, or null (another scheme or page, too long) */
-export declare function readAppLink(url: unknown, self: { scheme?: string; id?: string }, knownApps?: KnownApp[]): AppLink | null;
+/** The link that opens an app at one of its links, by its key, about another app (its slug fills `{from}`) */
+export declare function appLink(app: LinkedApp & { name?: string }, key: string, opts?: { from?: { slug: string } | string }): string;
+/** What a link this app was opened with asks for, against the links it declares; or null */
+export declare function readAppLink(url: unknown, self: LinkedApp | undefined, knownApps?: KnownApp[]): AppLink | null;
 /** The link among an app's start-up arguments (Windows and Linux), read; or null */
-export declare function appLinkIn(argv: unknown[], self: { scheme?: string; id?: string }, knownApps?: KnownApp[]): AppLink | null;
+export declare function appLinkIn(argv: unknown[], self: LinkedApp | undefined, knownApps?: KnownApp[]): AppLink | null;
+/** A link's path as an app declares it, in segments, or null if it isn't one */
+export declare function linkPath(path: unknown): string[] | null;
 
 export declare const paths: {
   linkDir(place?: Place): string;
